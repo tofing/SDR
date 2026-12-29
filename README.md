@@ -10,7 +10,14 @@
 | --- | --- | --- |
 | 01 | [Архитектура ADALM-Pluto и GNU Radio](reports/01/README.md) | Схема приёмного тракта |
 | 02 | [FM-приёмник и анализ спектра](reports/02/README.md) | Частоты дискретизации и спектр |
+| 03 | [Приём I/Q через SoapySDR](reports/03/README.md) | Поток CS16 и график I/Q |
 
 ## Запуск
 
 Откройте [fm_rx.grc](gnuradio/fm_rx.grc) в GNU Radio Companion. Для приёма нужны блоки IIO, QT GUI и Audio. Перед запуском проверьте адрес ADALM-Pluto и выберите звуковой выход.
+
+Для программ с радиомодулем нужны SoapySDR и модуль PlutoSDR. Пример сборки приёмника в Linux
+
+~~~sh
+g++ -std=c++17 src/radio/rx.cpp -o rx $(pkg-config --cflags --libs SoapySDR)
+~~~
