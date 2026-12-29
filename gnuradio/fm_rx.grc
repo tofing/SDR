@@ -57,7 +57,7 @@ blocks:
     start: '88.7'
     step: '0.1'
     stop: '110.1'
-    value: '101.1'
+    value: '104.7'
     widget: eng_slider
   states:
     bus_sink: false
