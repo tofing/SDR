@@ -15,6 +15,7 @@
 | 05 | [Обмен между двумя платами](reports/05/README.md) | Анализ записи I/Q |
 | 06 | [Тестовый тон и форма импульса](reports/06/README.md) | Проверка буфера передатчика |
 | 07 | [Формирование BPSK и QPSK](reports/07/README.md) | Сопоставление битов и символов |
+| 08 | [Поиск кадра QPSK по коду Баркера](reports/08/README.md) | Проверка 16 символов |
 
 ## Запуск
 
@@ -24,4 +25,12 @@
 
 ~~~sh
 g++ -std=c++17 src/radio/rx.cpp -o rx $(pkg-config --cflags --libs SoapySDR)
+~~~
+
+Проверка без платы
+
+~~~sh
+mkdir -p build
+gcc -std=gnu11 tests/check_qpsk.c -o build/check_qpsk -lm
+(cd build && ./check_qpsk)
 ~~~
