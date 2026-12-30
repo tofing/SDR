@@ -17,6 +17,7 @@
 | 07 | [Формирование BPSK и QPSK](reports/07/README.md) | Сопоставление битов и символов |
 | 08 | [Поиск кадра QPSK по коду Баркера](reports/08/README.md) | Проверка 16 символов |
 | 09 | [Согласованная фильтрация](reports/09/README.md) | Модель канала BPSK |
+| 10 | [Выбор фазы стробирования](reports/10/README.md) | Сравнение десяти фаз |
 
 ## Запуск
 
@@ -36,4 +37,6 @@ gcc -std=gnu11 tests/check_qpsk.c -o build/check_qpsk -lm
 (cd build && ./check_qpsk)
 g++ -std=c++17 src/receiver.cpp -o build/receiver
 (cd build && ./receiver offline)
+python -m pip install -r requirements.txt
+python scripts/plots.py --out build/plots
 ~~~
