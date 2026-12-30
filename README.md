@@ -16,6 +16,7 @@
 | 06 | [Тестовый тон и форма импульса](reports/06/README.md) | Проверка буфера передатчика |
 | 07 | [Формирование BPSK и QPSK](reports/07/README.md) | Сопоставление битов и символов |
 | 08 | [Поиск кадра QPSK по коду Баркера](reports/08/README.md) | Проверка 16 символов |
+| 09 | [Согласованная фильтрация](reports/09/README.md) | Модель канала BPSK |
 
 ## Запуск
 
@@ -33,4 +34,6 @@ g++ -std=c++17 src/radio/rx.cpp -o rx $(pkg-config --cflags --libs SoapySDR)
 mkdir -p build
 gcc -std=gnu11 tests/check_qpsk.c -o build/check_qpsk -lm
 (cd build && ./check_qpsk)
+g++ -std=c++17 src/receiver.cpp -o build/receiver
+(cd build && ./receiver offline)
 ~~~
