@@ -89,6 +89,16 @@ def receiver(build, dest):
     ax.bar_label(bars, fmt="%.1f", padding=4)
     save(fig, dest / "phases.png")
 
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.1), layout="constrained")
+    for ax, data, title, col in zip(axes, [raw, fixed], ["До коррекции", "После коррекции"], [BLUE, TEAL]):
+        # Активные символы 20 последовательных кадров после захвата.
+        z = data[frame:frame+1920*20].reshape(20, 1920)[:, 11:1286:10].ravel()
+        ax.scatter(z.real, z.imag, s=4, c=col, alpha=0.45, linewidths=0)
+        ax.set(title=title, xlabel="I", ylabel="Q", xlim=(-530, 530),
+               ylim=(-530, 530), aspect="equal")
+    save(fig, dest / "cfo.png")
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--build", type=Path, default=ROOT / "build")
