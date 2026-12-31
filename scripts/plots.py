@@ -99,6 +99,26 @@ def receiver(build, dest):
     save(fig, dest / "cfo.png")
 
 
+def symbol_phase(build, dest):
+    values = np.loadtxt(build / "symbol_phase.csv", delimiter=",", skiprows=1)
+    if values.shape != (96, 3) or not np.isfinite(values).all():
+        raise ValueError("Нужна таблица фазы из команды receiver symbols")
+    k, before, after = values.T
+    fig, ax = plt.subplots(figsize=(9, 3.65), layout="constrained")
+    ax.plot(k, before, color=BLUE, lw=2.3, label="До коррекции")
+    ax.plot(k, after, color=TEAL, lw=2.3, label="После коррекции")
+    ax.set(xlabel="Номер символа в сообщении", ylabel="Средний поворот фазы, °",
+           title="Изменение фазы на протяжении 96 символов", ylim=(-9, 122),
+           xlim=(0, 110), xticks=[0, 16, 32, 48, 64, 80, 95])
+    for y, color, fmt in ((before[-1], BLUE, ".1f"), (after[-1], TEAL, ".3f")):
+        ax.scatter([95], [y], color=color, s=24)
+        text = format(y, fmt).replace(".", ",").replace("-", "−") + "°"
+        ax.annotate(text, (95, y), xytext=(8, 1), textcoords="offset points",
+                    color=color, va="center", weight="bold")
+    ax.legend(loc="upper left")
+    save(fig, dest / "symbol_phase.png")
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--build", type=Path, default=ROOT / "build")
@@ -108,3 +128,4 @@ if __name__ == "__main__":
     archives(args.out)
     qpsk(args.build, args.out)
     receiver(args.build, args.out)
+    symbol_phase(args.build, args.out)

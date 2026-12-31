@@ -21,6 +21,7 @@
 | 11 | [Символьная синхронизация Гарднера](reports/11/README.md) | Проверка захвата в модели |
 | 12 | [Управление приёмником в ImGui](reports/12/README.md) | Разбор интерфейса и снимка |
 | 13 | [Частотная синхронизация по преамбуле](reports/13/README.md) | Оценка сдвига на 300 кадрах |
+| 14 | [Частотная коррекция после стробирования](reports/14/README.md) | Изменение фазы до и после коррекции |
 
 ## Запуск
 
@@ -39,7 +40,7 @@ mkdir -p build
 gcc -std=gnu11 tests/check_qpsk.c -o build/check_qpsk -lm
 (cd build && ./check_qpsk)
 g++ -std=c++17 src/receiver.cpp -o build/receiver
-(cd build && ./receiver offline)
+(cd build && ./receiver offline && ./receiver symbols)
 python -m pip install -r requirements.txt
 python scripts/plots.py --out build/plots
 ~~~

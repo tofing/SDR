@@ -1,4 +1,5 @@
 #include "freq_sync.h"
+#include "symbol_cfo.h"
 #include <fstream>
 #ifdef WITH_PLUTO
 #include <SoapySDR/Device.h>
@@ -266,8 +267,81 @@ std::vector<int16_t> capturePluto(const std::string& uri, bool carrierMode) {
 
 #endif
 
+// Практика 14. Оцениваем частотную расстройку после выбора символов.
+int checkSymbolCfo() {
+    using C = std::complex<double>;
+    constexpr size_t frames = 300, mtu = 1920, length = sdr::PREAMBLE_HALF_SYMS;
+    constexpr double symbolRate = RATE / SAMPLES_PER_BIT;
+    const double twoPi = 2 * std::acos(-1.0);
+    const std::string message = "PracticeSDR!";
+    const auto tx = makeFrame(message, mtu);
+    const auto filtered = averageSymbols(simulateChannel(tx, frames));
+    const auto phase = initialPhase(filtered);
+    const size_t bits = message.size() * 8;
+    std::vector<double> before(bits), after(bits);
+    std::vector<C> symbols(mtu / SAMPLES_PER_BIT);
+    double sumHz = 0, absError = 0, minScore = 1;
+
+    // Пустой и укороченный буферы не должны давать обнаружение.
+    if (sdr::scanRepeats(symbols).found() ||
+        sdr::scanRepeats(std::vector<C>(2 * length - 1, C(1, 0))).found())
+        return 2;
+
+    std::fill(symbols.begin(), symbols.end(), C(1, 0));
+    if (sdr::scanRepeats(symbols).found()) return 2;
+
+    for (size_t frame = 0; frame < frames; ++frame) {
+        for (size_t k = 0; k < symbols.size(); ++k)
+            symbols[k] = filtered[frame * mtu + k * SAMPLES_PER_BIT + phase];
+        const auto estimate = sdr::scanRepeats(symbols);
+        const size_t data = estimate.start + 2 * length;
+        // Только для теста: проверяем точность границы по известной разметке.
+        const size_t expectedStart = HEADER + SAMPLES_PER_BIT - 1;
+        if (!estimate.found() || data + bits > symbols.size() ||
+            estimate.start * SAMPLES_PER_BIT + phase != expectedStart) {
+            std::cerr << "Преамбула не найдена в кадре " << frame << '\n';
+            return 2;
+        }
+        const double hz = estimate.radians * symbolRate / twoPi;
+        sumHz += hz;
+        absError += std::abs(hz - 320.0);
+        minScore = std::min(minScore, estimate.score);
+
+        // Эталонные биты нужны только для измерения поворота полезной части.
+        // Снимаем знак BPSK и отсчитываем фазу от первого символа сообщения.
+        auto measure = [&](std::vector<double>& degrees) {
+            C first{};
+            for (size_t k = 0; k < bits; ++k) {
+                const auto byte = static_cast<unsigned char>(message[k / 8]);
+                const bool bit = (byte >> (7 - k % 8)) & 1;
+                C z = bit ? -symbols[data + k] : symbols[data + k];
+                if (k == 0) first = z;
+                degrees[k] += std::arg(z * std::conj(first)) * 360 / twoPi / frames;
+            }
+        };
+        measure(before);
+        sdr::correctSymbols(symbols, estimate);
+        measure(after);
+    }
+    std::ofstream out("symbol_phase.csv");
+    out << "symbol,before_deg,after_deg\n";
+    for (size_t k = 0; k < bits; ++k)
+        out << k << ',' << before[k] << ',' << after[k] << '\n';
+    out.close();
+    if (!out) return 1;
+    std::cout << "Кадров: " << frames << ", фаза: " << phase
+              << ", минимум M: " << minScore << ", средняя оценка: " << sumHz / frames
+              << " Гц, средняя абсолютная ошибка: " << absError / frames
+              << " Гц, поворот до/после (градусы): " << before.back()
+              << " / " << after.back() << '\n';
+    const double expected = 360 * 320 * (bits - 1) / symbolRate;
+    return absError / frames < 10 && std::abs(before.back() - expected) < 2
+           && std::abs(after.back()) < 2 ? 0 : 2;
+}
+
 int main(int argc, char** argv) {
     const std::string mode = argc > 1 ? argv[1] : "offline";
+    if (mode == "symbols") return checkSymbolCfo();
     std::vector<int16_t> iq;
     std::string outputPath = "rxdata.pcm";
     if (mode == "offline") {
@@ -284,7 +358,7 @@ int main(int argc, char** argv) {
 #endif
     else {
         std::cerr << "Использование: " << argv[0]
-                  << " offline"
+                  << " offline | symbols"
 #ifdef WITH_PLUTO
                   << " | pluto [uri] | carrier [uri]"
 #endif
