@@ -19,6 +19,7 @@
 | 09 | [Согласованная фильтрация](reports/09/README.md) | Модель канала BPSK |
 | 10 | [Выбор фазы стробирования](reports/10/README.md) | Сравнение десяти фаз |
 | 11 | [Символьная синхронизация Гарднера](reports/11/README.md) | Проверка захвата в модели |
+| 12 | [Управление приёмником в ImGui](reports/12/README.md) | Разбор интерфейса и снимка |
 
 ## Запуск
 
@@ -41,3 +42,15 @@ g++ -std=c++17 src/receiver.cpp -o build/receiver
 python -m pip install -r requirements.txt
 python scripts/plots.py --out build/plots
 ~~~
+
+### Интерфейс приёмника
+
+Для сборки в Linux нужны CMake, pkg-config, SoapySDR, SDL2 и OpenGL. Если в third_party нет ImGui и ImPlot, CMake загрузит их с GitHub.
+
+~~~sh
+cmake -S . -B build-gui -DBUILD_GUI=ON
+cmake --build build-gui --target sdr_gui
+./build-gui/sdr_gui
+~~~
+
+Кнопка «Симуляция» запускает модель канала. Кнопка «PCM» открывает запись I/Q в формате CS16.
