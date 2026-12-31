@@ -1,8 +1,15 @@
 # SDR · Практика с ADALM-Pluto
 
-**Вдовиченко Денис Валерьевич** · ИКС-431 · СибГУТИ
-
+**Вдовиченко Денис Валерьевич** · ИКС-431 · СибГУТИ  
 Осенний семестр 2026 года
+
+От приёма FM в GNU Radio до восстановления текста из BPSK-кадра. В репозитории собраны схемы, программы для ADALM-Pluto, записи I/Q и проверки, которые можно повторить без радиомодуля.
+
+[Сборка и запуск](BUILD.md) · [Проверка текстового кадра](reports/15/README.md)
+
+![Созвездие BPSK до и после коррекции частоты](images/cfo.png)
+
+*Один участок сигнала до и после коррекции. При заданном смещении 320 Гц программа получила 321,046 Гц. [Как выполнено измерение](reports/13/README.md).*
 
 ## Практические работы
 
@@ -22,37 +29,34 @@
 | 12 | [Управление приёмником в ImGui](reports/12/README.md) | Разбор интерфейса и снимка |
 | 13 | [Частотная синхронизация по преамбуле](reports/13/README.md) | Оценка сдвига на 300 кадрах |
 | 14 | [Частотная коррекция после стробирования](reports/14/README.md) | Изменение фазы до и после коррекции |
+| 15 | [Передача текста и проверка CRC-32](reports/15/README.md) | Две строки в UTF-8 |
 
-## Запуск
+В работе 13 приёмник корректирует частоту до выбора символов. В работе 14 он сначала оставляет по одному отсчёту на символ, затем оценивает сдвиг по преамбуле. В работе 15 отдельно проверяется передача текста в кадре BPSK.
 
-Откройте [fm_rx.grc](gnuradio/fm_rx.grc) в GNU Radio Companion. Для приёма нужны блоки IIO, QT GUI и Audio. Перед запуском проверьте адрес ADALM-Pluto и выберите звуковой выход.
+## Проверка без платы
 
-Для программ с радиомодулем нужны SoapySDR и модуль PlutoSDR. Пример сборки приёмника в Linux
+Нужны GCC или Clang с поддержкой GNU C11 и C++17, CMake и Ninja. Команды выполняются из корня проекта.
 
-~~~sh
-g++ -std=c++17 src/radio/rx.cpp -o rx $(pkg-config --cflags --libs SoapySDR)
-~~~
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build -V
+```
 
-Проверка без платы
+| Проверка | Результат контрольного запуска |
+| --- | --- |
+| `receiver_offline` | 576 000 отсчётов, 300 найденных преамбул, захват символьной синхронизации |
+| `symbol_cfo` | Преамбула найдена в 300 кадрах из 300, средний поворот фазы к концу текста после коррекции равен −0,02° |
+| `bpsk_frame` | Восстановлены `HELLO` и `СДР-15`. Все четыре повреждённых кадра отклонены |
+| `qpsk_frame` | Восстановлено `AA 55 FF 00`. Проверены паузы между кадрами и символами |
 
-~~~sh
-mkdir -p build
-gcc -std=gnu11 tests/check_qpsk.c -o build/check_qpsk -lm
-(cd build && ./check_qpsk)
-g++ -std=c++17 src/receiver.cpp -o build/receiver
-(cd build && ./receiver offline && ./receiver symbols)
-python -m pip install -r requirements.txt
-python scripts/plots.py --out build/plots
-~~~
+Результаты контрольного запуска получены на программной модели. Аппаратные измерения в этом запуске не проводились.
 
-### Интерфейс приёмника
+## Файлы проекта
 
-Для сборки в Linux нужны CMake, pkg-config, SoapySDR, SDL2 и OpenGL. Если в third_party нет ImGui и ImPlot, CMake загрузит их с GitHub.
-
-~~~sh
-cmake -S . -B build-gui -DBUILD_GUI=ON
-cmake --build build-gui --target sdr_gui
-./build-gui/sdr_gui
-~~~
-
-Кнопка «Симуляция» запускает модель канала. Кнопка «PCM» открывает запись I/Q в формате CS16.
+- [gnuradio](gnuradio/) — схема приёмника для GNU Radio Companion.
+- [src/radio](src/radio/) — чтение отсчётов, временные метки, две платы и тестовый тон.
+- [src/frames](src/frames/) — формирование и разбор кадров BPSK и QPSK.
+- [src/receiver.cpp](src/receiver.cpp), [src/freq_sync.h](src/freq_sync.h), [src/symbol_cfo.h](src/symbol_cfo.h) и [src/gui.cpp](src/gui.cpp) — модель канала, синхронизация и интерфейс.
+- [samples](samples/) и [images](images/) — записи I/Q, графики и снимки.
+- [tests](tests/) и [scripts](scripts/) — проверки кадров и построение графиков.
